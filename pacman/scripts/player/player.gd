@@ -9,6 +9,8 @@ extends CharacterBody2D
 
 signal died                        ## Player was caught — GameManager removes a life.
 signal death_animation_finished    ## Death animation done — call reset() or show Game Over.
+signal health_changed(health: int, max_health: int)  ## For the HUD health bar.
+signal points_collected(points: int)  ## Player picked up a good grade — GameManager adds to the score.
 
 const LAYER_WALLS := 1
 const LAYER_PLAYER := 2
@@ -24,11 +26,13 @@ const ACTIONS := {
 @export var tile_size: int = 16                    ## Cell size in pixels (must match the level).
 @export var speed: float = 80.0                    ## Pixels per second (80 / 16 = 5 cells per second).
 @export var start_direction: Vector2 = Vector2.LEFT
+@export var max_health: int = 100
 @export var turn_tolerance: float = 4.0            ## How many pixels past a cell center a late turn is still accepted.
 
 var direction: Vector2 = Vector2.ZERO       ## Current movement direction. Used by ghost AI.
 var next_direction: Vector2 = Vector2.ZERO  ## Buffered input: where the player wants to turn next.
 var is_alive: bool = true
+var health: int = 0
 
 var _spawn_position: Vector2
 
@@ -49,6 +53,8 @@ func reset() -> void:
 	direction = Vector2.ZERO
 	next_direction = start_direction
 	is_alive = true
+	health = max_health
+	health_changed.emit(health, max_health)
 	set_physics_process(true)
 	_update_visuals()
 
@@ -104,6 +110,22 @@ func die() -> void:
 	died.emit()
 	await _play_death_animation()
 	death_animation_finished.emit()
+
+
+## Called by a good grade (1.0).
+func add_points(points: int) -> void:
+	if is_alive:
+		points_collected.emit(points)
+
+
+## Called by a bad grade (5.0). Health 0 → die().
+func take_damage(amount: int) -> void:
+	if not is_alive:
+		return
+	health = max(health - amount, 0)
+	health_changed.emit(health, max_health)
+	if health == 0:
+		die()
 
 
 ## Cell the player is currently in. Used by ghost AI.
