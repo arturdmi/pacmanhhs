@@ -16,7 +16,7 @@ Godot 4.7, GDScript, keine Addons. Läuft offline.
 | Level geschafft | – | alle 1.0 eingesammelt (5.0 müssen nicht weg) |
 | Zeugnis | – | Game Over zeigt Score, Notenschnitt und Bewertung („Sehr gut“ … „Mangelhaft – Ehrenrunde!“) + Top 5 |
 
-**Lehrer (Geister):** Mathe jagt direkt, Deutsch zielt 4 Felder vor den Schüler, Sport läuft zufällige Runden, der Hausmeister jagt nur aus der Ferne.
+**Geister:** **Merz** jagt direkt, **KI** zielt 4 Felder vor den Schüler („ahnt deinen Weg“), **DB** läuft zufällige Runden („kommt, wann er will“), **Job** jagt nur aus der Ferne. Bilder und KI-Verhalten stehen in `GameManager.TEACHERS`.
 Stundenplan: „Pause“ (Scatter, jeder in seine Ecke) und „Unterricht“ (Chase) wechseln sich ab.
 
 ## Cyclic field nesting
@@ -29,7 +29,7 @@ Stundenplan: „Pause“ (Scatter, jeder in seine Ecke) und „Unterricht“ (Ch
 - Spiel startet erst mit einer Pfeiltaste, spielt also nie von allein.
 - **Idle-Reset:** 60 s ohne Eingabe → frisches Spiel für den nächsten Gast.
 - Game Over → nach 20 s automatisch neues Spiel (Enter = sofort).
-- **P** = Pause, **Esc** = zurück zur Spielauswahl.
+- **P** = Pause, **Esc** = zurück zur Spielauswahl. Im Web-Build übernimmt das die Launcher-Seite; auf dem Desktop (noch kein Launcher) geht es zurück zum Titelbildschirm. `GameManager.exit_quits_app = true` beendet stattdessen das Programm (nur sinnvoll, wenn ein externer Launcher es neu startet).
 - Highscores (Top 5) liegen lokal in `user://highscores.cfg` und bleiben zwischen Gästen erhalten. Zurücksetzen mit `Highscores.new().clear()`.
 
 ## Auflösung
@@ -42,12 +42,13 @@ Streng pixelgenaue Darstellung (auch Text pixelig): `window/stretch/mode = "view
 ## Grafiken austauschen
 
 Ohne eigene Grafik zeichnet der Code Platzhalter. Sobald eine Grafik da ist, verschwindet der Platzhalter automatisch. Größe: **16×16 px** pro Feld (`Level.tile_size`).
+**SVG-Import:** `svg/scale = 0.375` (128 px → 48 px Textur) und am Sprite `scale = 1/3` → genau 1 Feld, auf 1080p pixelgenau scharf. Eingebaut sind: `player/player.svg`, `ghosts/{merz,ki,db,job}.svg`, `items/powerup.svg` (= Spickzettel/Power-up).
 
 | Was | Wo | Wie |
 |---|---|---|
-| **Spieler** | `scenes/player/player.tscn` | Kind-Node **`Sprite`** anlegen: `Sprite2D` (ein Bild) oder `AnimatedSprite2D` mit Animationen `move` und `death`. Bild schaut **nach rechts**, der Code dreht es in Laufrichtung. Für eine aufrechte Figur im Inspector `rotate_sprite = false` setzen, dann wird nur links/rechts gespiegelt |
-| **Lehrer** | `scenes/enemies/ghost.tscn` | Kind-Node **`Sprite`**: `AnimatedSprite2D` mit `normal`, `frightened`, `eaten`. Ohne diese Animationen wird eingefärbt (blau = Angst, durchsichtig = Nachsitzen). Eigene Bilder pro Lehrer: in `GameManager._spawn_actors` je nach `display_name` andere `SpriteFrames` setzen |
-| **Noten / Items** | `scenes/level/collectible.tscn` | Kind-Node **`Sprite`** (`AnimatedSprite2D`) mit `good`, `bad`, `cheat_sheet`, `sandwich` (je 1 Frame reicht) |
+| **Spieler** | `scenes/player/player.tscn` → `Sprite` | Aktuell `assets/sprites/player/player.svg`. Austauschen: neue Textur auf `Sprite` ziehen, oder `AnimatedSprite2D` mit `move`/`death`. `rotate_sprite = false` (Gesicht wird nur gespiegelt); für Pac-Man-artige Figuren `true` |
+| **Geister** | `scripts/game/game_manager.gd` → `TEACHERS` | Pro Geist `"texture": preload("res://assets/sprites/ghosts/….svg")`. Das Bild wird automatisch auf ein Feld skaliert. Angst = blau eingefärbt, gefangen = durchsichtig |
+| **Items** | `scenes/level/collectible.tscn` → `Sprite` | Im SpriteFrames-Panel eine Animation `good`, `bad`, `cheat_sheet` oder `sandwich` anlegen und das Bild hineinziehen. Ohne Animation bleibt der Platzhalter (z. B. „1.0“-Text) |
 | **Wände / Boden** | `scenes/main/main.tscn` → Node `Level` | Im Inspector `wall_texture` (eine 16×16-Kachel) und optional `floor_texture` setzen |
 | **Hintergrund** | `scenes/main/main.tscn` → `Background/Image` | `texture` setzen; das Bild füllt den ganzen Bildschirm hinter allem |
 
@@ -58,6 +59,17 @@ Schritte in Godot (Beispiel Spieler):
 4. Speichern, F5. Fertig: Platzhalter weg, Sprite dreht sich mit.
 
 Warum das funktioniert: `_draw()` stammt aus `CanvasItem` und wird in `Player`, `Ghost`, `Collectible` und `Level` überschrieben. Am Anfang prüft jede Version `sprite()` bzw. die Textur und zeichnet nur ohne Grafik den Platzhalter.
+
+## Bildschirme (Frontend)
+
+| Szene | Skript | Wann |
+|---|---|---|
+| `scenes/ui/main_menu.tscn` | `main_menu.gd` | Vor der ersten Taste: Titel, die 4 Geister mit Bild und Verhalten, Legende, Highscore |
+| `scenes/ui/hud.tscn` | `hud.gd` | Während des Spiels: links Score/Schnitt/HP/Leben/Combo, rechts Klasse/„Noch N × 1.0“/Steuerung |
+| `scenes/ui/pause_menu.tscn` | `pause_menu.gd` | P: Weiter / Neu starten / Zur Spielauswahl (↑↓ + Enter) |
+| `scenes/ui/game_over.tscn` | `game_over_screen.gd` | Zeugnis auf „Papier“: Punkte, Schnitt, gesammelte 1.0, erreichte Klasse, „Gefangen von“, Stempel mit Bewertung; daneben Bestenliste und Buttons; nach 20 s neues Spiel |
+
+Farben, Schriftgrößen und Buttons für alle Menüs: `scripts/ui/ui_style.gd`. Dort zentral ändern.
 
 ## Architektur
 
@@ -92,14 +104,14 @@ scripts/ui/hud.gd                Minimal-HUD, im Code gebaut
 |---|---|
 | Artist 1 | Spieler, Lehrer, Items: siehe „Grafiken austauschen“ |
 | Artist 2 | Wände, Boden, Hintergrund: siehe „Grafiken austauschen“. Neue Karten als ASCII in `LevelCatalog.MAPS` (Legende oben, `#` Wand, `P` Spieler, `G` Lehrer). `just test` prüft, ob sie gültig sind |
-| Artist 3 / Dev 3 (UI) | `Hud` darf ersetzt werden; der GameManager ruft nur `set_score`, `set_health`, `set_lives`, `set_combo`, `set_average`, `set_level_title`, `set_remaining`, `show_message`, `hide_message`, `show_game_over` |
+| Artist 3 / Dev 3 (UI) | `Hud` darf ersetzt werden; der GameManager ruft nur `set_score`, `set_health`, `set_lives`, `set_combo`, `set_average`, `set_level_title`, `set_remaining`, `show_message`, `hide_message` |
 | Sounds | Signale anhängen: `GameSession.score_changed/life_lost/extra_life_awarded/game_over`, `GameManager.state_changed/level_started`, `Player.died` |
 | Launcher (Browser) | Web-Build schickt `window.parent.postMessage({source:'pacmanhhs', type:'exit'\|'score', value})` |
 
 ## Tests
 
 ```bash
-just test            # alle Tests (116), headless, ca. 1,5 s
+just test            # alle Tests (125), headless, ca. 2 s
 just test grid       # nur Dateien mit "grid" im Namen
 just watch           # bei jeder Änderung neu
 ```

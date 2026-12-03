@@ -7,13 +7,15 @@ extends Node2D
 ##   CHEAT_SHEET  Spickzettel – teachers get scared and can be caught
 ##   SANDWICH     Pausenbrot – heals HP
 ## Placeholder drawing until Artist 1/2 deliver sprites.
-## Own graphics: in collectible.tscn add an AnimatedSprite2D named "Sprite" with the
-## animations "good", "bad", "cheat_sheet", "sandwich" (one frame each is enough).
+## Own graphics: collectible.tscn has an AnimatedSprite2D named "Sprite". Add an animation
+## named "good", "bad", "cheat_sheet" or "sandwich" (one frame is enough) and that kind uses it.
+## Kinds without an animation keep the placeholder drawing.
 
 var kind: LevelData.Item = LevelData.Item.GOOD
 var cell := Vector2i.ZERO
 var tile := 16
 var _time := 0.0
+var _has_art := false
 
 
 const ANIMATIONS := {
@@ -26,8 +28,15 @@ const ANIMATIONS := {
 
 func _ready() -> void:
 	var anim := get_node_or_null("Sprite") as AnimatedSprite2D
-	if anim and anim.sprite_frames and anim.sprite_frames.has_animation(ANIMATIONS[kind]):
+	_has_art = anim != null and anim.sprite_frames != null and anim.sprite_frames.has_animation(ANIMATIONS[kind])
+	if _has_art:
 		anim.play(ANIMATIONS[kind])
+	elif anim:
+		anim.visible = false  # no art for this kind yet → placeholder
+
+
+func has_art() -> bool:
+	return _has_art
 
 
 func _process(delta: float) -> void:
@@ -37,7 +46,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if has_node("Sprite"):
+	if _has_art:
 		return
 	match kind:
 		LevelData.Item.GOOD:

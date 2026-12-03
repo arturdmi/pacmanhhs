@@ -125,7 +125,8 @@ func test_three_catches_mean_game_over_and_highscore() -> void:
 	assert_eq(game.state, GameManager.State.GAME_OVER)
 	assert_true(game.session.is_over)
 	assert_eq(game.last_rank, 1, "first score on an empty list is rank 1")
-	assert_true(game.hud.message_text().contains("ZEUGNIS"))
+	assert_true(game.game_over_screen.visible, "Zeugnis is shown")
+	assert_true(game.game_over_screen.text().contains(GameManager.TEACHERS[0]["name"]), "says who caught you")
 
 
 func test_game_over_returns_to_fresh_game() -> void:
@@ -247,13 +248,59 @@ func test_custom_maps_keep_their_spickzettel() -> void:
 	assert_eq(game.level.item_at(Vector2i(2, 1)), LevelData.Item.CHEAT_SHEET)
 
 
-func test_pause_and_game_over_dim_the_screen() -> void:
+func test_pause_menu_opens_and_closes() -> void:
 	_load(GRADES_MAP)
 	game.start_playing(Vector2i.RIGHT)
 	game.toggle_pause()
-	assert_true(game.hud.is_dimmed())
+	assert_true(game.pause_menu.visible)
+	assert_true(game.pause_menu.resume_button.has_focus(), "keyboard focus on 'Weiter'")
+	game.pause_menu.resume_pressed.emit()
+	assert_false(game.pause_menu.visible)
+	assert_eq(game.state, GameManager.State.PLAYING)
+
+
+func test_pause_menu_restart_starts_fresh() -> void:
+	_load(GRADES_MAP)
+	game.start_playing(Vector2i.RIGHT)
+	_run(0.5)
 	game.toggle_pause()
-	assert_false(game.hud.is_dimmed())
+	game.pause_menu.restart_pressed.emit()
+	assert_eq(game.session.score, 0)
+	assert_false(game.pause_menu.visible)
+	assert_true(game.main_menu.visible, "back on the title screen")
+
+
+func test_title_screen_only_before_first_key() -> void:
+	_load(GRADES_MAP)
+	assert_true(game.main_menu.visible)
+	game.start_playing(Vector2i.RIGHT)
+	assert_false(game.main_menu.visible)
+
+
+func test_zeugnis_buttons() -> void:
+	_load(["#########", "#P.....G#", "#########"])
+	game.session.lives = 1
+	game.start_playing(Vector2i.RIGHT)
+	game.session.lose_life()
+	game._start_dying()
+	await _wait_death()
+	assert_true(game.game_over_screen.visible)
+	assert_true(game.game_over_screen.again_button.has_focus(), "Enter = nochmal")
+	_run(5.0)
+	var countdown := game.game_over_screen._countdown.text
+	assert_true(countdown.contains("15") or countdown.contains("16"), countdown)  # 20 s minus 5 s
+	game.game_over_screen.again_pressed.emit()
+	assert_false(game.game_over_screen.visible)
+	assert_eq(game.state, GameManager.State.READY)
+
+
+func test_bad_grades_are_named_on_zeugnis() -> void:
+	_load(["#########", "#Pxxxx..#", "#######.#", "#######G#", "#########"])
+	game.session.lives = 1
+	game.start_playing(Vector2i.RIGHT)
+	_run(1.5)
+	await _wait_death()
+	assert_true(game.game_over_screen.text().contains(GameManager.CAUGHT_BY_BAD_GRADES))
 
 
 func test_hud_shows_remaining_grades() -> void:
@@ -270,3 +317,25 @@ func test_camera_fits_maze_between_panels() -> void:
 	var maze := game.level.world_size() * game.camera.zoom
 	assert_true(maze.x <= view.x - 2.0 * Hud.PANEL_WIDTH + 0.5, "maze not under the side panels")
 	assert_true(maze.y <= view.y + 0.5)
+
+
+func test_ghosts_use_team_pictures() -> void:
+	game.new_game()
+	for i in game.ghosts.size():
+		var g := game.ghosts[i]
+		assert_eq(g.display_name, GameManager.TEACHERS[i]["name"])
+		assert_true(g.sprite() is Sprite2D, "%s has a picture" % g.display_name)
+		var size: Vector2 = (g.sprite() as Sprite2D).get_rect().size * g.sprite().scale
+		assert_almost_eq(maxf(size.x, size.y), float(game.level.tile_size), 0.1, "scaled to one cell")
+
+
+func test_exit_without_launcher_goes_back_to_title() -> void:
+	_load(GRADES_MAP)
+	game.start_playing(Vector2i.RIGHT)
+	_run(0.5)
+	game.toggle_pause()
+	game.pause_menu.exit_pressed.emit()
+	assert_true(is_instance_valid(game) and game.is_inside_tree(), "game keeps running")
+	assert_true(game.main_menu.visible, "title screen = our 'Spielauswahl' until the launcher exists")
+	assert_false(game.pause_menu.visible)
+	assert_eq(game.session.score, 0)

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Layout: info panel left, maze in the middle, level/controls panel right.
 ## Built in code so the backend is playable right away; Artist 3 / Developer 3 can
 ## restyle or replace it — the GameManager only calls the public set_*/show_* methods.
+## Title, pause and Zeugnis are separate screens (scripts/ui/main_menu.gd, pause_menu.gd, game_over_screen.gd).
 ## Messe rules: big text, high contrast, always say how to start / leave.
 
 const PANEL_WIDTH := 160.0
@@ -123,21 +124,6 @@ func message_text() -> String:
 
 func is_dimmed() -> bool:
 	return _dim.visible
-
-
-func show_game_over(score: int, average: float, verdict: String, rank: int, top: Array[Dictionary]) -> void:
-	var lines := PackedStringArray(["— ZEUGNIS —", "", "Score: %d" % score])
-	lines.append("Notenschnitt: %s" % ("–" if average <= 0.0 else "%.1f" % average))
-	lines.append(verdict)
-	if rank > 0:
-		lines.append("NEUER HIGHSCORE – Platz %d!" % rank)
-	lines.append("")
-	lines.append("Bestenliste")
-	for i in top.size():
-		lines.append("%d.  %d" % [i + 1, int(top[i]["score"])])
-	lines.append("")
-	lines.append("Enter: nochmal    Esc: Spielauswahl")
-	show_message("\n".join(lines), REPORT_SIZE, true)
 
 
 func _panel(preset: Control.LayoutPreset) -> VBoxContainer:

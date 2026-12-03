@@ -3,7 +3,8 @@ extends Node2D
 ## A teacher chasing the student. Brain (GhostBrain) decides, legs (GridMover) move.
 ## Driven by the GameManager via tick(delta), like the player.
 ##
-## Own graphics: add a child node named "Sprite" (Sprite2D or AnimatedSprite2D).
+## Own graphics: set `texture` (any size, it is scaled to one cell) — the GameManager does
+## this per teacher from TEACHERS — or add a child node named "Sprite" (Sprite2D or AnimatedSprite2D).
 ## AnimatedSprite2D animations used if present: "normal", "frightened", "eaten".
 ## Without those animations the sprite is tinted: blue = scared, see-through = eaten.
 
@@ -12,6 +13,7 @@ const EATEN_COLOR := Color(1, 1, 1, 0.35)
 
 @export var display_name := "Mathe"
 @export var color := Color(0.95, 0.2, 0.2)
+@export var texture: Texture2D  ## Picture of this ghost; empty = placeholder drawing.
 
 var brain: GhostBrain
 var mover: GridMover
@@ -39,6 +41,7 @@ func setup(level: Level, player: Player, spawn_cell: Vector2i, ghost_brain: Ghos
 	mover = GridMover.new(level.tile_size, level.data.size)
 	mover.is_walkable = level.is_walkable
 	mover.decide = _decide
+	_apply_texture()
 	reset()
 
 
@@ -114,6 +117,18 @@ func tick(delta: float) -> void:
 func _decide(cell: Vector2i, current: Vector2i) -> Vector2i:
 	var target := brain.target_cell(mode, cell, _player.get_tile(), _player.direction, _level.data.size)
 	return brain.choose_direction(cell, current, target, _level.is_walkable, _level.data.size, mode == GhostBrain.Mode.FRIGHTENED)
+
+
+## Creates the "Sprite" child from `texture`, scaled to exactly one cell.
+func _apply_texture() -> void:
+	if texture == null or has_node("Sprite"):
+		return
+	var s := Sprite2D.new()
+	s.name = "Sprite"
+	s.texture = texture
+	var side := maxf(texture.get_width(), texture.get_height())
+	s.scale = Vector2.ONE * (_tile / side)
+	add_child(s)
 
 
 func sprite() -> Node2D:

@@ -9,7 +9,8 @@ extends Node2D
 ##   - waits for the first arrow key, so the game never "plays itself"
 ##   - idle reset: guest walks away → fresh game after IDLE_RESET_TIME
 ##   - Game Over shows the "Zeugnis" and returns to a fresh game automatically
-##   - Esc tells the launcher (browser page) to go back to the game selection
+##   - Esc / "Zur Spielauswahl": in the web build the launcher page shows the game selection;
+##     on the desktop (no launcher yet) the game goes back to its own title screen
 
 signal state_changed(state: State)
 signal level_started(level_number: int, title: String)
@@ -25,16 +26,22 @@ const IDLE_RESET_TIME := 60.0
 const GAME_OVER_RESET_TIME := 20.0
 const CONTACT_DISTANCE := 0.6        ## In tiles: closer than this = touched.
 const RELEASE_DELAYS: Array[float] = [0.0, 2.0, 4.0, 6.0]
+## The four ghosts. Personality decides the AI, hint is shown on the title screen.
 const TEACHERS := [
-	{"name": "Mathe", "personality": GhostBrain.Personality.CHASER, "color": Color(0.95, 0.2, 0.2)},
-	{"name": "Deutsch", "personality": GhostBrain.Personality.AMBUSHER, "color": Color(1.0, 0.55, 0.8)},
-	{"name": "Sport", "personality": GhostBrain.Personality.PATROLLER, "color": Color(0.2, 0.9, 0.9)},
-	{"name": "Hausmeister", "personality": GhostBrain.Personality.SHY, "color": Color(1.0, 0.6, 0.2)},
+	{"name": "Merz", "hint": "jagt dich direkt", "personality": GhostBrain.Personality.CHASER,
+		"color": Color(0.95, 0.3, 0.3), "texture": preload("res://assets/sprites/ghosts/merz.svg")},
+	{"name": "KI", "hint": "ahnt deinen Weg", "personality": GhostBrain.Personality.AMBUSHER,
+		"color": Color(0.85, 0.85, 0.9), "texture": preload("res://assets/sprites/ghosts/ki.svg")},
+	{"name": "DB", "hint": "kommt, wann er will", "personality": GhostBrain.Personality.PATROLLER,
+		"color": Color(1.0, 0.4, 0.35), "texture": preload("res://assets/sprites/ghosts/db.svg")},
+	{"name": "Job", "hint": "nur aus der Ferne", "personality": GhostBrain.Personality.SHY,
+		"color": Color(0.9, 0.9, 0.9), "texture": preload("res://assets/sprites/ghosts/job.svg")},
 ]
+const CAUGHT_BY_BAD_GRADES := "zu viele 5.0"
 
 @export var autostart := true        ## Tests turn this off and call play_custom_level().
 @export var manual_step := false     ## Tests drive time themselves via advance(delta).
-@export var exit_quits_app := true   ## Desktop build: Esc closes the game.
+@export var exit_quits_app := false  ## true = Esc closes the program (only if an external launcher restarts it).
 @export var random_seed := 0         ## 0 = new Spickzettel layout every game; fixed value = same layout (tests).
 
 var session := GameSession.new()
@@ -46,6 +53,7 @@ var player: Player
 var ghosts: Array[Ghost] = []
 var last_rank := 0
 var waiting_for_start := true        ## First READY of a game waits for a key.
+var caught_by := ""                  ## Who took the last life (shown on the Zeugnis).
 
 var _state_time := 0.0
 var _idle_time := 0.0
@@ -58,6 +66,9 @@ var _rng := RandomNumberGenerator.new()
 @onready var level: Level = $Level
 @onready var hud: Hud = $HUD
 @onready var camera: Camera2D = $Camera2D
+@onready var main_menu: MainMenu = $MainMenu
+@onready var pause_menu: PauseMenu = $PauseMenu
+@onready var game_over_screen: GameOverScreen = $GameOver
 
 
 func _ready() -> void:
@@ -68,6 +79,11 @@ func _ready() -> void:
 	session.lives_changed.connect(hud.set_lives)
 	session.combo_changed.connect(hud.set_combo)
 	level.all_good_grades_collected.connect(_on_level_cleared)
+	pause_menu.resume_pressed.connect(toggle_pause)
+	pause_menu.restart_pressed.connect(new_game)
+	pause_menu.exit_pressed.connect(exit_to_launcher)
+	game_over_screen.again_pressed.connect(new_game)
+	game_over_screen.exit_pressed.connect(exit_to_launcher)
 	get_viewport().size_changed.connect(_fit_camera)
 	if autostart:
 		new_game()
@@ -82,6 +98,7 @@ func _physics_process(delta: float) -> void:
 func new_game() -> void:
 	session.reset()
 	last_rank = 0
+	caught_by = ""
 	_idle_time = 0.0
 	waiting_for_start = true
 	if random_seed == 0:
@@ -139,8 +156,12 @@ func toggle_pause() -> void:
 func exit_to_launcher() -> void:
 	exit_requested.emit()
 	_notify_launcher("exit", session.score)
-	if exit_quits_app and not OS.has_feature("web"):
+	if OS.has_feature("web"):
+		return  # the launcher page takes over
+	if exit_quits_app:
 		get_tree().quit()
+	else:
+		new_game()  # no launcher on the desktop: back to the title screen for the next guest
 
 
 ## One simulation step. Called from _physics_process, or directly by tests.
@@ -162,6 +183,7 @@ func advance(delta: float) -> void:
 			if _state_time >= LEVEL_CLEAR_TIME:
 				start_level(level_number + 1)
 		State.GAME_OVER:
+			game_over_screen.set_countdown(GAME_OVER_RESET_TIME - _state_time)
 			if _state_time >= GAME_OVER_RESET_TIME:
 				new_game()
 
@@ -176,6 +198,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif state == State.GAME_OVER and event.is_action_pressed("ui_accept"):
 		new_game()
 	elif state == State.READY and waiting_for_start:
+		if event.is_action_pressed("ui_accept"):
+			start_playing()
 		for action: String in Player.ACTIONS:
 			if event.is_action_pressed(action):
 				start_playing(Player.ACTIONS[action])
@@ -212,6 +236,7 @@ func _on_player_cell(cell: Vector2i) -> void:
 			session.collect_good()
 		LevelData.Item.BAD:
 			if session.collect_bad(settings["bad_grade_damage"]):
+				caught_by = CAUGHT_BY_BAD_GRADES
 				_start_dying()
 		LevelData.Item.CHEAT_SHEET:
 			session.collect_cheat_sheet()
@@ -232,6 +257,7 @@ func _check_teacher_contacts() -> void:
 			session.eat_ghost()
 			g.get_eaten()
 		elif g.is_dangerous():
+			caught_by = g.display_name
 			session.lose_life()
 			_start_dying()
 			return
@@ -266,23 +292,40 @@ func _game_over() -> void:
 	var average := session.grade_average()
 	last_rank = highscores.submit(session.score, average)
 	_enter(State.GAME_OVER)
-	hud.show_game_over(session.score, average, GameSession.verdict(average), last_rank, highscores.entries)
+	var report := {
+		"score": session.score,
+		"average": average,
+		"verdict": GameSession.verdict(average),
+		"good_count": session.grades.count(1.0),
+		"caught_by": caught_by if caught_by != "" else "–",
+		"level_title": level.data.title,
+	}
+	game_over_screen.show_report(report, highscores.entries, last_rank)
+	game_over_screen.set_countdown(GAME_OVER_RESET_TIME)
 	_notify_launcher("score", session.score)
 
 
 func _enter(new_state: State) -> void:
 	state = new_state
 	_state_time = 0.0
+	# Screens: only the one that belongs to the new state is visible.
+	if new_state != State.PAUSED:
+		pause_menu.close()
+	if new_state != State.GAME_OVER:
+		game_over_screen.hide()
+	if not (new_state == State.READY and waiting_for_start):
+		main_menu.hide()
+	hud.hide_message()
 	match new_state:
 		State.READY:
-			var hint := "Pfeiltaste drücken!" if waiting_for_start else "Bereit?"
-			hud.show_message("%s\n%s" % [level.data.title, hint])
-		State.PLAYING, State.DYING:
-			hud.hide_message()
+			if waiting_for_start:
+				main_menu.show_menu(TEACHERS, highscores.best())
+			else:
+				hud.show_message("%s\nBereit?" % level.data.title)
 		State.LEVEL_CLEAR:
 			hud.show_message("Klasse geschafft – versetzt!")
 		State.PAUSED:
-			hud.show_message("Pause\nP: weiter", Hud.MESSAGE_SIZE, true)
+			pause_menu.open()
 	state_changed.emit(new_state)
 
 
@@ -304,6 +347,7 @@ func _spawn_actors(data: LevelData) -> void:
 		var g: Ghost = GHOST_SCENE.instantiate()
 		g.display_name = teacher["name"]
 		g.color = teacher["color"]
+		g.texture = teacher.get("texture")
 		g.z_index = 2
 		level.add_child(g)
 		var spawn := data.ghost_spawns[i % data.ghost_spawns.size()]

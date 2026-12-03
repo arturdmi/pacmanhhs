@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://cquombm4uyns8" path="res://scripts/game/game_manager.gd" id="1_game"]
 [ext_resource type="Script" uid="uid://k078x6ljhso1" path="res://scripts/level/level.gd" id="2_level"]
 [ext_resource type="PackedScene" uid="uid://c8qv6y1ye0fxm" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://brnepxgywm8r" path="res://scenes/ui/main_menu.tscn" id="4_menu"]
+[ext_resource type="PackedScene" uid="uid://btg7wcsv13uxu" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
+[ext_resource type="PackedScene" uid="uid://bnhhxnxq3n3dq" path="res://scenes/ui/game_over.tscn" id="6_over"]
 
 [node name="Main" type="Node2D" unique_id=567414818]
 script = ExtResource("1_game")
@@ -25,3 +28,9 @@ stretch_mode = 6
 script = ExtResource("2_level")
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="MainMenu" parent="." instance=ExtResource("4_menu")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
+
+[node name="GameOver" parent="." instance=ExtResource("6_over")]
