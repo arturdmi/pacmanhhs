@@ -1,3 +1,27 @@
 [gd_scene format=3 uid="uid://cx0qxu44iqskj"]
 
+[ext_resource type="Script" uid="uid://cquombm4uyns8" path="res://scripts/game/game_manager.gd" id="1_game"]
+[ext_resource type="Script" uid="uid://k078x6ljhso1" path="res://scripts/level/level.gd" id="2_level"]
+[ext_resource type="PackedScene" uid="uid://c8qv6y1ye0fxm" path="res://scenes/ui/hud.tscn" id="3_hud"]
+
 [node name="Main" type="Node2D" unique_id=567414818]
+script = ExtResource("1_game")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Image" type="TextureRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="Level" type="Node2D" parent="."]
+script = ExtResource("2_level")
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

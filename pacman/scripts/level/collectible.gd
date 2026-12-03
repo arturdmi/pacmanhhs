@@ -1,71 +1,62 @@
 class_name Collectible
-extends Area2D
-## A school grade lying in the maze.
-## 1.0 (best grade) gives points, 5.0 (bad grade) costs health. Both disappear when touched.
-## Physics: layer 4 (collectibles), mask 2 (player).
+extends Node2D
+## One item in the maze. No physics: the Level hands items out by cell when the
+## player enters it (deterministic, no "teleport pickup" bugs).
+##   GOOD         1.0 – points (combo for quick chains)
+##   BAD          5.0 – costs HP
+##   CHEAT_SHEET  Spickzettel – teachers get scared and can be caught
+##   SANDWICH     Pausenbrot – heals HP
+## Placeholder drawing until Artist 1/2 deliver sprites.
+## Own graphics: in collectible.tscn add an AnimatedSprite2D named "Sprite" with the
+## animations "good", "bad", "cheat_sheet", "sandwich" (one frame each is enough).
 
-signal collected(collectible: Collectible)  ## For sounds / GameManager (e.g. "all 1.0 eaten → level done").
+var kind: LevelData.Item = LevelData.Item.GOOD
+var cell := Vector2i.ZERO
+var tile := 16
+var _time := 0.0
 
-enum Grade { GOOD_1_0, BAD_5_0 }
 
-const LAYER_PLAYER := 2
-const LAYER_COLLECTIBLES := 4
-
-@export var grade: Grade = Grade.GOOD_1_0
-@export var points: int = 10   ## Score for a 1.0.
-@export var damage: int = 25   ## Health lost for a 5.0.
-
-var _taken := false
+const ANIMATIONS := {
+	LevelData.Item.GOOD: "good",
+	LevelData.Item.BAD: "bad",
+	LevelData.Item.CHEAT_SHEET: "cheat_sheet",
+	LevelData.Item.SANDWICH: "sandwich",
+}
 
 
 func _ready() -> void:
-	add_to_group("collectibles")
-	collision_layer = 0
-	collision_mask = 0
-	set_collision_layer_value(LAYER_COLLECTIBLES, true)
-	set_collision_mask_value(LAYER_PLAYER, true)
-	_ensure_shape()
-	body_entered.connect(_on_body_entered)
+	var anim := get_node_or_null("Sprite") as AnimatedSprite2D
+	if anim and anim.sprite_frames and anim.sprite_frames.has_animation(ANIMATIONS[kind]):
+		anim.play(ANIMATIONS[kind])
 
 
-func _on_body_entered(body: Node2D) -> void:
-	# Guard: the same frame can report several overlaps.
-	if _taken or not (body is Player):
-		return
-	var player := body as Player
-	if not player.is_alive:
-		return
-	_taken = true
-	match grade:
-		Grade.GOOD_1_0:
-			player.add_points(points)
-		Grade.BAD_5_0:
-			player.take_damage(damage)
-	collected.emit(self)
-	queue_free()
+func _process(delta: float) -> void:
+	if kind == LevelData.Item.CHEAT_SHEET:  # Spickzettel blinks so guests notice it
+		_time += delta
+		visible = fmod(_time, 0.5) < 0.35
 
 
-func is_bad() -> bool:
-	return grade == Grade.BAD_5_0
-
-
-# Small hitbox in the cell center: the player must really reach the cell.
-func _ensure_shape() -> void:
-	for child in get_children():
-		if child is CollisionShape2D and child.shape:
-			return
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 2.0
-	shape.shape = circle
-	add_child(shape)
-
-
-# Placeholder look until Artist 1/2 deliver sprites: green "1.0", red "5.0".
 func _draw() -> void:
-	var text := "5.0" if is_bad() else "1.0"
-	var color := Color(0.9, 0.2, 0.2) if is_bad() else Color(0.3, 0.9, 0.3)
+	if has_node("Sprite"):
+		return
+	match kind:
+		LevelData.Item.GOOD:
+			_draw_label("1.0", Color(0.35, 0.95, 0.4))
+		LevelData.Item.BAD:
+			_draw_label("5.0", Color(1.0, 0.3, 0.3))
+		LevelData.Item.CHEAT_SHEET:
+			var r := Rect2(-tile * 0.3, -tile * 0.4, tile * 0.6, tile * 0.8)
+			draw_rect(r, Color(1, 1, 0.85))
+			for i in 3:
+				var y := r.position.y + r.size.y * (0.3 + 0.2 * i)
+				draw_line(Vector2(r.position.x + 2, y), Vector2(r.end.x - 2, y), Color(0.2, 0.3, 0.8), 1.0)
+		LevelData.Item.SANDWICH:
+			draw_circle(Vector2.ZERO, tile * 0.35, Color(0.85, 0.6, 0.3))
+			draw_circle(Vector2.ZERO, tile * 0.2, Color(0.95, 0.85, 0.6))
+
+
+func _draw_label(text: String, color: Color) -> void:
 	var font := ThemeDB.fallback_font
-	var size := 7
+	var size := maxi(roundi(tile * 0.45), 6)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	draw_string(font, Vector2(-width / 2.0, size / 2.0 - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	draw_string(font, Vector2(-width * 0.5, size * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
