@@ -3,21 +3,23 @@ extends Node2D
 ## Controls: arrows/WASD, K = die, R = back to spawn.
 
 const TILE := 16
-const MAP := [
+const MAP := [  # # = wall, P = player, o = 1.0, x = 5.0, . = empty
 	"###############",
-	"#......#......#",
-	"#.##.#.#.#.##.#",
-	"#....#...#....#",
-	"####.###.###.##",
-	"#......P......#",
-	"#.###.###.###.#",
-	"#.............#",
+	"#ooooox#oooooo#",
+	"#o##o#o#o#o##o#",
+	"#oooo#oxo#oooo#",
+	"####o###o###o##",
+	"#oooooxP.ooooo#",
+	"#o###o###o###o#",
+	"#ooooooxoooooo#",
 	"###############",
 ]
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+const COLLECTIBLE_SCENE := preload("res://scenes/level/collectible.tscn")
 
 var _player: Player
 var _debug := Label.new()
+var _score := 0
 
 
 func _ready() -> void:
@@ -26,11 +28,17 @@ func _ready() -> void:
 			var cell: String = MAP[y][x]
 			if cell == "#":
 				_add_wall(Vector2i(x, y))
+			elif cell == "o" or cell == "x":
+				var item: Collectible = COLLECTIBLE_SCENE.instantiate()
+				item.grade = Collectible.Grade.BAD_5_0 if cell == "x" else Collectible.Grade.GOOD_1_0
+				item.position = Vector2(x, y) * TILE + Vector2.ONE * TILE * 0.5
+				add_child(item)
 			elif cell == "P":
 				_player = PLAYER_SCENE.instantiate()
 				_player.position = Vector2(x, y) * TILE + Vector2.ONE * TILE * 0.5
 				add_child(_player)
 	_player.died.connect(func(): print("died"))
+	_player.points_collected.connect(func(p: int): _score += p)
 	_player.death_animation_finished.connect(_player.reset)
 
 	var cam := Camera2D.new()
@@ -61,7 +69,7 @@ func _add_wall(tile: Vector2i) -> void:
 
 
 func _process(_delta: float) -> void:
-	_debug.text = "dir: %s\nnext: %s\ntile: %s" % [_player.direction, _player.next_direction, _player.get_tile()]
+	_debug.text = "score: %d\nHP: %d / %d\ndir: %s\nnext: %s\ntile: %s" % [_score, _player.health, _player.max_health, _player.direction, _player.next_direction, _player.get_tile()]
 
 
 func _unhandled_input(event: InputEvent) -> void:
