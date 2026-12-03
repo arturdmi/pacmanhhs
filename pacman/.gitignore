@@ -1,3 +1,20 @@
-# Godot 4+ specific ignores
+# Godot 4+ cache (rebuilt on every start, differs per machine)
 .godot/
 /android/
+
+# Export builds (web build for the launcher, Linux/Windows exe)
+/build/
+/export/
+*.pck
+*.exe
+*.x86_64
+*.zip
+
+# C# / Mono, in case someone adds C# scripts
+.mono/
+data_*/
+mono_crash.*.json
+
+# Keep these tracked (do NOT ignore):
+#   *.import, *.uid      → Godot needs them to find resources
+#   export_presets.cfg   → shared export settings (passwords live in .godot/)
