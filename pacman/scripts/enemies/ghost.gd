@@ -6,10 +6,10 @@ extends Node2D
 ## Own graphics: set `texture` (any size, it is scaled to one cell) — the GameManager does
 ## this per teacher from TEACHERS — or add a child node named "Sprite" (Sprite2D or AnimatedSprite2D).
 ## AnimatedSprite2D animations used if present: "normal", "frightened", "eaten".
-## Without those animations the sprite is tinted: blue = scared, see-through = eaten.
+## Without them the picture is hidden while scared / caught and the classic look is drawn:
+## scared = plain blue ghost (blinks white shortly before it ends), caught = only the eyes.
 
 const FRIGHTENED_COLOR := Color(0.2, 0.3, 1.0)
-const EATEN_COLOR := Color(1, 1, 1, 0.35)
 
 @export var display_name := "Mathe"
 @export var color := Color(0.95, 0.2, 0.2)
@@ -83,12 +83,16 @@ func frighten(duration: float) -> void:
 		mover.reverse()
 	mode = GhostBrain.Mode.FRIGHTENED
 	_frightened_left = duration
+	_update_sprite()  # turn blue at once, also while still waiting in the ghost house
+	queue_redraw()
 
 
 ## Caught while frightened: eyes fly back to the ghost house ("Nachsitzen").
 func get_eaten() -> void:
 	mode = GhostBrain.Mode.EATEN
 	_frightened_left = 0.0
+	_update_sprite()
+	queue_redraw()
 
 
 func tick(delta: float) -> void:
@@ -140,37 +144,58 @@ func _update_sprite() -> void:
 	if s == null:
 		return
 	var wanted := "normal"
-	var tint := Color.WHITE
 	match mode:
 		GhostBrain.Mode.FRIGHTENED:
 			wanted = "frightened"
-			tint = FRIGHTENED_COLOR.lightened(0.3)
 		GhostBrain.Mode.EATEN:
 			wanted = "eaten"
-			tint = EATEN_COLOR
 	var anim := s as AnimatedSprite2D
 	if anim and anim.sprite_frames and anim.sprite_frames.has_animation(wanted):
-		s.modulate = Color.WHITE
+		s.visible = true
 		if anim.animation != wanted or not anim.is_playing():
 			anim.play(wanted)
 	else:
-		s.modulate = tint
+		# No art for this mode: show the picture only when normal, else the classic drawing.
+		s.visible = wanted == "normal"
 
 
-# Placeholder look until Artist 1 delivers sprites (a "Sprite" child hides it).
+func shows_picture() -> bool:
+	var s := sprite()
+	return s != null and s.visible
+
+
+# Classic drawing: used when there is no picture, and always while scared / caught.
 func _draw() -> void:
-	if sprite():
+	if shows_picture():
 		return
 	var r := _tile * 0.45
+	if mode == GhostBrain.Mode.EATEN:
+		_draw_eyes(r, Vector2(mover.direction) * r * 0.15 if mover else Vector2.ZERO)
+		return
 	var body := color
-	if mode == GhostBrain.Mode.FRIGHTENED:
-		# Blink white in the last 2 seconds: warning that the Spickzettel runs out.
+	var frightened := mode == GhostBrain.Mode.FRIGHTENED
+	if frightened:
+		# Blink white in the last 2 seconds: warning that the power-up runs out.
 		body = Color.WHITE if _frightened_left < 2.0 and fmod(_frightened_left, 0.4) < 0.2 else FRIGHTENED_COLOR
-	elif mode == GhostBrain.Mode.EATEN:
-		body = EATEN_COLOR
 	draw_circle(Vector2(0, -r * 0.2), r, body)
 	draw_rect(Rect2(-r, -r * 0.2, r * 2.0, r * 1.1), body)
-	var look := Vector2(mover.direction) * r * 0.15 if mover else Vector2.ZERO
+	# wavy bottom edge
+	for i in 3:
+		draw_circle(Vector2(-r + r * (0.33 + 0.67 * i), r * 0.9), r * 0.33, body)
+	if frightened:
+		# scared face: small pale eyes + zigzag mouth
+		var face := Color(1, 0.85, 0.75) if body == FRIGHTENED_COLOR else Color(1, 0.2, 0.2)
+		for side: float in [-0.35, 0.35]:
+			draw_circle(Vector2(r * side, -r * 0.25), r * 0.14, face)
+		var mouth := PackedVector2Array()
+		for i in 7:
+			mouth.append(Vector2(-r * 0.6 + r * 0.2 * i, r * (0.35 if i % 2 == 0 else 0.2)))
+		draw_polyline(mouth, face, 1.0)
+		return
+	_draw_eyes(r, Vector2(mover.direction) * r * 0.15 if mover else Vector2.ZERO)
+
+
+func _draw_eyes(r: float, look: Vector2) -> void:
 	for side: float in [-0.4, 0.4]:
 		draw_circle(Vector2(r * side, -r * 0.3), r * 0.25, Color.WHITE)
 		draw_circle(Vector2(r * side, -r * 0.3) + look, r * 0.12, Color(0.1, 0.1, 0.4))

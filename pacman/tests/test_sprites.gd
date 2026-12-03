@@ -79,22 +79,36 @@ func test_player_animations_move_and_death() -> void:
 	await p.death_animation_finished
 
 
-func test_ghost_sprite_tinted_when_scared_or_eaten() -> void:
+func test_ghost_picture_becomes_classic_blue_ghost_when_scared() -> void:
 	var p := _player_with(Sprite2D.new())
 	var g: Ghost = preload("res://scenes/enemies/ghost.tscn").instantiate()
 	var s := Sprite2D.new()
 	s.name = "Sprite"
 	g.add_child(s)
 	level.add_child(g)
-	g.setup(level, p, level.data.ghost_spawns[0], GhostBrain.new(), 60.0, 0.0)
+	var home := level.data.ghost_spawns[0]
+	g.setup(level, p, home, GhostBrain.new(GhostBrain.Personality.CHASER, Vector2i.ZERO, home), 60.0, 0.0)
 	g.tick(DT)
-	assert_eq(s.modulate, Color.WHITE)
+	assert_true(g.shows_picture(), "normal: team picture")
 	g.frighten(5.0)
-	g.tick(DT)
-	assert_ne(s.modulate, Color.WHITE)
+	assert_false(g.shows_picture(), "power-up: picture hidden, classic blue ghost drawn")
 	g.get_eaten()
-	g.tick(DT)
-	assert_true(s.modulate.a < 1.0, "eaten = see-through")
+	assert_false(g.shows_picture(), "caught: only eyes")
+	for i in 600:
+		g.tick(DT)
+		if g.mode != GhostBrain.Mode.EATEN:
+			break
+	assert_true(g.shows_picture(), "back home: picture again")
+
+
+func test_ghost_in_house_turns_blue_immediately() -> void:
+	var p := _player_with(Sprite2D.new())
+	var g: Ghost = preload("res://scenes/enemies/ghost.tscn").instantiate()
+	g.texture = ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	level.add_child(g)
+	g.setup(level, p, level.data.ghost_spawns[0], GhostBrain.new(), 60.0, 99.0)
+	g.frighten(5.0)
+	assert_false(g.shows_picture())
 
 
 func test_ghost_animations_by_mode() -> void:
