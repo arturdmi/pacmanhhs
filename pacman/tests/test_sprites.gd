@@ -79,7 +79,7 @@ func test_player_animations_move_and_death() -> void:
 	await p.death_animation_finished
 
 
-func test_ghost_picture_becomes_classic_blue_ghost_when_scared() -> void:
+func test_ghost_picture_becomes_classic_red_ghost_when_scared() -> void:
 	var p := _player_with(Sprite2D.new())
 	var g: Ghost = preload("res://scenes/enemies/ghost.tscn").instantiate()
 	var s := Sprite2D.new()
@@ -91,7 +91,7 @@ func test_ghost_picture_becomes_classic_blue_ghost_when_scared() -> void:
 	g.tick(DT)
 	assert_true(g.shows_picture(), "normal: team picture")
 	g.frighten(5.0)
-	assert_false(g.shows_picture(), "power-up: picture hidden, classic blue ghost drawn")
+	assert_false(g.shows_picture(), "power-up: picture hidden, classic red ghost drawn")
 	g.get_eaten()
 	assert_false(g.shows_picture(), "caught: only eyes")
 	for i in 600:
@@ -101,7 +101,7 @@ func test_ghost_picture_becomes_classic_blue_ghost_when_scared() -> void:
 	assert_true(g.shows_picture(), "back home: picture again")
 
 
-func test_ghost_in_house_turns_blue_immediately() -> void:
+func test_ghost_in_house_turns_red_immediately() -> void:
 	var p := _player_with(Sprite2D.new())
 	var g: Ghost = preload("res://scenes/enemies/ghost.tscn").instantiate()
 	g.texture = ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))

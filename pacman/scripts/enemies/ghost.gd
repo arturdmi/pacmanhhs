@@ -7,9 +7,9 @@ extends Node2D
 ## this per teacher from TEACHERS — or add a child node named "Sprite" (Sprite2D or AnimatedSprite2D).
 ## AnimatedSprite2D animations used if present: "normal", "frightened", "eaten".
 ## Without them the picture is hidden while scared / caught and the classic look is drawn:
-## scared = plain blue ghost (blinks white shortly before it ends), caught = only the eyes.
+## scared = plain red ghost (blinks white shortly before it ends), caught = only the eyes.
 
-const FRIGHTENED_COLOR := Color(0.2, 0.3, 1.0)
+const FRIGHTENED_COLOR := Color(0.9, 0.12, 0.12)  ## Scared ghosts are red.
 
 @export var display_name := "Mathe"
 @export var color := Color(0.95, 0.2, 0.2)
@@ -83,7 +83,7 @@ func frighten(duration: float) -> void:
 		mover.reverse()
 	mode = GhostBrain.Mode.FRIGHTENED
 	_frightened_left = duration
-	_update_sprite()  # turn blue at once, also while still waiting in the ghost house
+	_update_sprite()  # turn red at once, also while still waiting in the ghost house
 	queue_redraw()
 
 
@@ -184,7 +184,7 @@ func _draw() -> void:
 		draw_circle(Vector2(-r + r * (0.33 + 0.67 * i), r * 0.9), r * 0.33, body)
 	if frightened:
 		# scared face: small pale eyes + zigzag mouth
-		var face := Color(1, 0.85, 0.75) if body == FRIGHTENED_COLOR else Color(1, 0.2, 0.2)
+		var face := Color(1, 0.9, 0.8) if body == FRIGHTENED_COLOR else FRIGHTENED_COLOR
 		for side: float in [-0.35, 0.35]:
 			draw_circle(Vector2(r * side, -r * 0.25), r * 0.14, face)
 		var mouth := PackedVector2Array()
