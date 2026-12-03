@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://bb34pll86m0d8"]
+
+[ext_resource type="Script" uid="uid://dasuho036uwul" path="res://scenes/ui/menu.gd" id="1_7w7rl"]
+
+[node name="MENU" type="Control" unique_id=1175860239]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_7w7rl")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=153789071]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -26.854687
+anchor_top = -26.644444
+anchor_right = 19.757813
+anchor_bottom = 28.633333
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09503334, 0.066, 0.2, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Label" type="Label" parent="." unique_id=1059902111]
+layout_mode = 0
+offset_left = 271.0
+offset_top = 98.0
+offset_right = 345.0
+offset_bottom = 121.0
+text = "PAK-MAN"
+
+[node name="Button" type="Button" parent="." unique_id=1057376929]
+layout_mode = 0
+offset_left = 258.0
+offset_top = 149.0
+offset_right = 364.0
+offset_bottom = 180.0
+text = "START GAME"
+
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
