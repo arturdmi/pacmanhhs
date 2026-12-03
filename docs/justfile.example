@@ -1,0 +1,22 @@
+# Godot-Binary: über die Umgebungsvariable GODOT überschreibbar.
+godot := env_var_or_default("GODOT", env_var("HOME") / "Desktop/godot/Godot_v4.7.2-stable_linux.x86_64")
+
+# Liste aller Befehle
+default:
+    @just --list
+
+# Spiel starten
+run:
+    {{godot}} --path pacman
+
+# Sandbox: echtes Spiel auf einer kleinen Testkarte mit Debug-Anzeige
+sandbox:
+    {{godot}} --path pacman res://scenes/player/player_test.tscn
+
+# Alle Tests headless ausführen (optional filtern: just test grid)
+test filter="":
+    {{godot}} --headless --path pacman -s res://tests/run_tests.gd -- {{filter}}
+
+# Tests bei jeder Änderung an einer .gd-Datei neu starten
+watch:
+    fd -e gd . pacman | entr -c just test

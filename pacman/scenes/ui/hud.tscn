@@ -1,3 +1,6 @@
 [gd_scene format=3 uid="uid://c8qv6y1ye0fxm"]
 
-[node name="Hud" type="Node2D" unique_id=1164276556]
+[ext_resource type="Script" uid="uid://bg1jap48lxlad" path="res://scripts/ui/hud.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer" unique_id=1164276556]
+script = ExtResource("1_hud")
