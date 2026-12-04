@@ -88,3 +88,16 @@ func test_eaten_ghost_ignores_new_spickzettel() -> void:
 	ghost.get_eaten()
 	ghost.frighten(5.0)
 	assert_eq(ghost.mode, GhostBrain.Mode.EATEN)
+
+
+func test_scared_ghost_runs_home() -> void:
+	_run(1.5)  # leave the house and wander off
+	var away := GridMath.torus_distance_sq(ghost.get_tile(), ghost.brain.home, level.data.size)
+	assert_gt(away, 0, "ghost left the house first")
+	ghost.frighten(10.0)
+	var closest := away
+	for i in 480:  # scared ghosts move at half speed
+		ghost.tick(DT)
+		closest = mini(closest, GridMath.torus_distance_sq(ghost.get_tile(), ghost.brain.home, level.data.size))
+	assert_true(closest <= 4, "scared ghost reached the ghost house area (≤ 2 cells), closest %d" % closest)
+	assert_true(closest < away, "got closer to home")

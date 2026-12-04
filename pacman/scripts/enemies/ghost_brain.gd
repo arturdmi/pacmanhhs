@@ -36,7 +36,7 @@ func target_cell(mode: Mode, ghost_cell: Vector2i, player_cell: Vector2i, player
 		Mode.EATEN:
 			return home
 		Mode.FRIGHTENED:
-			return ghost_cell  # unused: frightened ghosts move randomly
+			return home  # scared: run back to the ghost house
 	match personality:
 		Personality.AMBUSHER:
 			return GridMath.wrap_cell(player_cell + player_dir * AMBUSH_LOOKAHEAD, grid_size)
@@ -51,9 +51,9 @@ func target_cell(mode: Mode, ghost_cell: Vector2i, player_cell: Vector2i, player
 	return player_cell  # CHASER
 
 
-## Pick a direction at a cell center: never reverse (unless it is a dead end),
-## never into a wall, closest to the target. Frightened = random allowed direction.
-func choose_direction(cell: Vector2i, current: Vector2i, target: Vector2i, is_walkable: Callable, grid_size: Vector2i, frightened := false) -> Vector2i:
+## Pick a direction at a cell center: never reverse (unless it is a dead end), never into a wall.
+## Always the way closest to the target (scared ghosts simply target their home).
+func choose_direction(cell: Vector2i, current: Vector2i, target: Vector2i, is_walkable: Callable, grid_size: Vector2i) -> Vector2i:
 	var options: Array[Vector2i] = []
 	for d in GridMath.DIRECTIONS:
 		if current != Vector2i.ZERO and d == -current:
@@ -62,8 +62,6 @@ func choose_direction(cell: Vector2i, current: Vector2i, target: Vector2i, is_wa
 			options.append(d)
 	if options.is_empty():
 		return -current  # dead end: turn around
-	if frightened:
-		return options[rng.randi_range(0, options.size() - 1)]
 	var best := options[0]
 	var best_dist := GridMath.torus_distance_sq(GridMath.wrap_cell(cell + best, grid_size), target, grid_size)
 	for d in options:
@@ -72,3 +70,4 @@ func choose_direction(cell: Vector2i, current: Vector2i, target: Vector2i, is_wa
 			best = d
 			best_dist = dist
 	return best
+

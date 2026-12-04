@@ -66,9 +66,15 @@ func test_avoids_walls() -> void:
 	assert_ne(b.choose_direction(Vector2i(5, 5), Vector2i.ZERO, Vector2i(5, 0), no_up, SIZE), Vector2i.UP)
 
 
-func test_frightened_moves_randomly_but_legally() -> void:
-	var b := GhostBrain.new(GhostBrain.Personality.CHASER, Vector2i.ZERO, Vector2i.ZERO, 7)
-	var only_down_or_right := func(c: Vector2i) -> bool: return c == Vector2i(5, 6) or c == Vector2i(6, 5)
-	for i in 20:
-		var d := b.choose_direction(Vector2i(5, 5), Vector2i.ZERO, Vector2i.ZERO, only_down_or_right, SIZE, true)
-		assert_true(d == Vector2i.DOWN or d == Vector2i.RIGHT)
+func test_frightened_targets_home() -> void:
+	var b := GhostBrain.new(GhostBrain.Personality.CHASER, Vector2i(19, 0), Vector2i(10, 10))
+	assert_eq(b.target_cell(GhostBrain.Mode.FRIGHTENED, Vector2i(2, 2), Vector2i(5, 5), Vector2i.LEFT, SIZE), Vector2i(10, 10))
+
+
+func test_frightened_heads_home_through_legal_ways() -> void:
+	var b := GhostBrain.new(GhostBrain.Personality.CHASER, Vector2i.ZERO, Vector2i(5, 9))
+	var target := b.target_cell(GhostBrain.Mode.FRIGHTENED, Vector2i(5, 5), Vector2i(5, 1), Vector2i.LEFT, SIZE)
+	assert_eq(b.choose_direction(Vector2i(5, 5), Vector2i.ZERO, target, open_floor, SIZE), Vector2i.DOWN, "home is below")
+	var only_left_or_right := func(c: Vector2i) -> bool: return c == Vector2i(4, 5) or c == Vector2i(6, 5)
+	var d := b.choose_direction(Vector2i(5, 5), Vector2i.ZERO, target, only_left_or_right, SIZE)
+	assert_true(d == Vector2i.LEFT or d == Vector2i.RIGHT, "never into a wall")

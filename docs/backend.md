@@ -9,7 +9,7 @@ Godot 4.7, GDScript, keine Addons. Läuft offline.
 |---|---|---|
 | Note 1.0 | `.` | +10 Punkte, Combo bis x5, wenn schnell hintereinander gesammelt (< 0,6 s) |
 | Note 5.0 | `x` | −25 HP (ab Ehrenrunde mehr, max. −50). HP 0 → −1 Leben, HP wieder voll |
-| Spickzettel | (zufällig) | +50; Lehrer haben 7 s Angst (wird kürzer) und können gefangen werden: 200/400/800/1600. **6 pro Level an zufälligen Stellen** (jede Ehrenrunde einer weniger, min. 3), nie direkt am Start und nie nebeneinander. `S` in der Karte wird zu einer normalen 1.0 |
+| Goldstern (Power-up) | (zufällig) | +50; Geister haben 7 s Angst (wird kürzer): sie werden **rot**, **laufen nach Hause** (Ziel = Geisterhaus) und können unterwegs gefangen werden: 200/400/800/1600. **6 pro Level an zufälligen Stellen** (jede Ehrenrunde einer weniger, min. 3), nie direkt am Start und nie nebeneinander. `S` in der Karte wird zu einer normalen 1.0 |
 | Pausenbrot | `B` | +25 HP |
 | Lehrer berührt | – | −1 Leben |
 | Versetzung | – | alle 1000 Punkte +1 Leben (max. 5) |
@@ -42,7 +42,7 @@ Streng pixelgenaue Darstellung (auch Text pixelig): `window/stretch/mode = "view
 ## Grafiken austauschen
 
 Ohne eigene Grafik zeichnet der Code Platzhalter. Sobald eine Grafik da ist, verschwindet der Platzhalter automatisch. Größe: **16×16 px** pro Feld (`Level.tile_size`).
-**SVG-Import:** `svg/scale = 0.375` (128 px → 48 px Textur) und am Sprite `scale = 1/3` → genau 1 Feld, auf 1080p pixelgenau scharf. Eingebaut sind: `player/player.svg`, `ghosts/{merz,ki,db,job}.svg`, `items/powerup.svg` (= Spickzettel/Power-up).
+**SVG-Import:** `svg/scale = 0.375` (128 px → 48 px Textur) und am Sprite `scale = 1/3` → genau 1 Feld, auf 1080p pixelgenau scharf. Eingebaut sind: `player/player.svg`, `ghosts/{merz,ki,db,job}.svg`, `items/star.svg` (Power-up „Goldstern“, gelb/orange für hohen Kontrast zu den blauen Wänden). `items/powerup.svg` wird nicht mehr benutzt.
 
 | Was | Wo | Wie |
 |---|---|---|
@@ -111,7 +111,7 @@ scripts/ui/hud.gd                Minimal-HUD, im Code gebaut
 ## Tests
 
 ```bash
-just test            # alle Tests (125), headless, ca. 2 s
+just test            # alle Tests (128), headless, ca. 2 s
 just test grid       # nur Dateien mit "grid" im Namen
 just watch           # bei jeder Änderung neu
 ```

@@ -120,7 +120,7 @@ func tick(delta: float) -> void:
 
 func _decide(cell: Vector2i, current: Vector2i) -> Vector2i:
 	var target := brain.target_cell(mode, cell, _player.get_tile(), _player.direction, _level.data.size)
-	return brain.choose_direction(cell, current, target, _level.is_walkable, _level.data.size, mode == GhostBrain.Mode.FRIGHTENED)
+	return brain.choose_direction(cell, current, target, _level.is_walkable, _level.data.size)
 
 
 ## Creates the "Sprite" child from `texture`, scaled to exactly one cell.
