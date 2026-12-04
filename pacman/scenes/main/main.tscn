@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://brnepxgywm8r" path="res://scenes/ui/main_menu.tscn" id="4_menu"]
 [ext_resource type="PackedScene" uid="uid://btg7wcsv13uxu" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" uid="uid://bnhhxnxq3n3dq" path="res://scenes/ui/game_over.tscn" id="6_over"]
+[ext_resource type="Texture2D" uid="uid://dm1fqjj5l7q3e" path="res://assets/backgrounds/school_hall.png" id="7_bg"]
 
 [node name="Main" type="Node2D" unique_id=567414818]
 script = ExtResource("1_game")
@@ -19,6 +20,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+modulate = Color(0.7, 0.7, 0.75, 1)
+texture = ExtResource("7_bg")
 expand_mode = 1
 stretch_mode = 6
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvmmnx6v63bhv"
-path="res://.godot/imported/star.svg-57494c1031411d35aa7d1c1e1b24f815.ctex"
+uid="uid://dm1fqjj5l7q3e"
+path="res://.godot/imported/school_hall.png-fd1d266c03b247e85f9d14cdc6cb233b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/items/star.svg"
-dest_files=["res://.godot/imported/star.svg-57494c1031411d35aa7d1c1e1b24f815.ctex"]
+source_file="res://assets/backgrounds/school_hall.png"
+dest_files=["res://.godot/imported/school_hall.png-fd1d266c03b247e85f9d14cdc6cb233b.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=0.375
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

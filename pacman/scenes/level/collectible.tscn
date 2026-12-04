@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://dgqk3kcybwpg4" path="res://scripts/level/collectible.gd" id="1_collect"]
-[ext_resource type="Texture2D" uid="uid://dvmmnx6v63bhv" path="res://assets/sprites/items/star.svg" id="2_powerup"]
+[ext_resource type="Texture2D" uid="uid://byc46egtis6em" path="res://assets/sprites/items/powerup.svg" id="2_powerup"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_items"]
 animations = [{

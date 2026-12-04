@@ -11,10 +11,17 @@ extends Node2D
 signal all_good_grades_collected  ## Every 1.0 is gone → level done.
 
 const COLLECTIBLE_SCENE := preload("res://scenes/level/collectible.tscn")
-const WALL_COLOR := Color(0.13, 0.2, 0.75)
-const WALL_EDGE := Color(0.35, 0.5, 1.0)
 
 @export var tile_size: int = 16
+## Wall blocks: half see-through so the background photo shows; the bright edge keeps the maze clear.
+@export var wall_color := Color(0.13, 0.2, 0.75, 0.45):
+	set(value):
+		wall_color = value
+		queue_redraw()
+@export var wall_edge_color := Color(0.4, 0.55, 1.0, 1.0):
+	set(value):
+		wall_edge_color = value
+		queue_redraw()
 @export var wall_texture: Texture2D:
 	set(value):
 		wall_texture = value
@@ -22,6 +29,12 @@ const WALL_EDGE := Color(0.35, 0.5, 1.0)
 @export var floor_texture: Texture2D:
 	set(value):
 		floor_texture = value
+		queue_redraw()
+## Dark floor under the corridors so the maze stays readable over a background photo.
+## Alpha 0 = see-through.
+@export var floor_color := Color(0.02, 0.02, 0.07, 0.88):
+	set(value):
+		floor_color = value
 		queue_redraw()
 
 var data: LevelData
@@ -99,7 +112,9 @@ func _draw() -> void:
 				if wall_texture:
 					draw_texture_rect(wall_texture, r, false)
 				else:
-					draw_rect(r, WALL_COLOR)
-					draw_rect(r.grow(-1.0), WALL_EDGE, false, 1.0)
+					draw_rect(r, wall_color)
+					draw_rect(r.grow(-1.0), wall_edge_color, false, 1.0)
 			elif floor_texture:
 				draw_texture_rect(floor_texture, r, false)
+			elif floor_color.a > 0.0:
+				draw_rect(r, floor_color)

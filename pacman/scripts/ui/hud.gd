@@ -129,7 +129,7 @@ func is_dimmed() -> bool:
 func _panel(preset: Control.LayoutPreset) -> VBoxContainer:
 	var bg := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.75)
+	style.bg_color = Color(0, 0, 0, 0.55)  # see-through: the school photo shows behind
 	style.set_content_margin_all(8)
 	bg.add_theme_stylebox_override("panel", style)
 	bg.set_anchors_preset(preset)

@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Title screen before the first key press. Explains the whole game in ~5 seconds,
 ## because Messe guests do not read manuals: who chases you, what to collect, how to start.
 
-const POWERUP := preload("res://assets/sprites/items/star.svg")
+const POWERUP := preload("res://assets/sprites/items/powerup.svg")
 
 var _ghost_row: HBoxContainer
 var _best: Label
