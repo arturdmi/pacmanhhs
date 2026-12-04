@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dasuho036uwul" path="res://scenes/ui/menu.gd" id="1_7w7rl"]
 
+[sub_resource type="Theme" id="Theme_sdvxe"]
+
 [node name="MENU" type="Control" unique_id=1175860239]
 layout_mode = 3
 anchors_preset = 15
@@ -25,18 +27,21 @@ metadata/_edit_use_anchors_ = true
 
 [node name="Label" type="Label" parent="." unique_id=1059902111]
 layout_mode = 0
-offset_left = 271.0
-offset_top = 98.0
-offset_right = 345.0
-offset_bottom = 121.0
+offset_left = 212.0
+offset_top = 78.0
+offset_right = 424.0
+offset_bottom = 142.0
+theme = SubResource("Theme_sdvxe")
+theme_override_colors/font_color = Color(0.87143755, 0.6799464, 0.17566329, 1)
+theme_override_font_sizes/font_size = 46
 text = "PAK-MAN"
 
 [node name="Button" type="Button" parent="." unique_id=1057376929]
 layout_mode = 0
-offset_left = 258.0
-offset_top = 149.0
-offset_right = 364.0
-offset_bottom = 180.0
+offset_left = 263.0
+offset_top = 187.0
+offset_right = 369.0
+offset_bottom = 218.0
 text = "START GAME"
 
 [connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
