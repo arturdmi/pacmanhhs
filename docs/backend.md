@@ -36,7 +36,7 @@ Stundenplan: „Pause“ (Scatter, jeder in seine Ecke) und „Unterricht“ (Ch
 
 Das Spiel rechnet in **640×360** und wird auf **1920×1080** hochskaliert (×3, `stretch/mode = canvas_items`, `scale_mode = integer`, Texturfilter *Nearest*). Text bleibt scharf, Pixel-Art bleibt pixelig. Auf kleineren Bildschirmen wird ganzzahlig verkleinert (z. B. ×2 = 1280×720) mit schwarzem Rand.
 Layout: links Infos (Score, Schnitt, HP, Leben, Combo), Mitte das Labyrinth (Zoom 1), rechts Klasse, „Noch N × 1.0“ und Steuerung.
-Vollbild für die Messe: *Project Settings → Display → Window → Mode = Fullscreen*.
+**Vollbild ist eingestellt** (`window/size/mode = 3`). **F11** schaltet zwischen Vollbild und Fenster um. Alte Builds: mit `./pacman.x86_64 --fullscreen` starten.
 Streng pixelgenaue Darstellung (auch Text pixelig): `window/stretch/mode = "viewport"`.
 
 ## Grafiken austauschen
@@ -111,7 +111,7 @@ scripts/ui/hud.gd                Minimal-HUD, im Code gebaut
 ## Tests
 
 ```bash
-just test            # alle Tests (128), headless, ca. 2 s
+just test            # alle Tests (129), headless, ca. 2 s
 just test grid       # nur Dateien mit "grid" im Namen
 just watch           # bei jeder Änderung neu
 ```

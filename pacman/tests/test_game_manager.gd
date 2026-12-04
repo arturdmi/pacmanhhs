@@ -339,3 +339,10 @@ func test_exit_without_launcher_goes_back_to_title() -> void:
 	assert_true(game.main_menu.visible, "title screen = our 'Spielauswahl' until the launcher exists")
 	assert_false(game.pause_menu.visible)
 	assert_eq(game.session.score, 0)
+
+
+func test_fullscreen_toggle_is_safe_without_a_window() -> void:
+	game.toggle_fullscreen()  # headless: no real window, must not crash
+	game.toggle_fullscreen()
+	assert_true(InputMap.has_action("toggle_fullscreen"), "F11 action exists")
+	assert_eq(ProjectSettings.get_setting("display/window/size/mode"), DisplayServer.WINDOW_MODE_FULLSCREEN, "starts in fullscreen")

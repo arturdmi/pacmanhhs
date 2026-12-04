@@ -153,6 +153,15 @@ func toggle_pause() -> void:
 		_enter(_paused_from)
 
 
+## F11: fullscreen ↔ window. The project starts in fullscreen (Project Settings → Display → Window → Mode).
+func toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
 func exit_to_launcher() -> void:
 	exit_requested.emit()
 	_notify_launcher("exit", session.score)
@@ -191,7 +200,9 @@ func advance(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_pressed():
 		_idle_time = 0.0
-	if event.is_action_pressed("back_to_menu"):
+	if event.is_action_pressed("toggle_fullscreen"):
+		toggle_fullscreen()
+	elif event.is_action_pressed("back_to_menu"):
 		exit_to_launcher()
 	elif event.is_action_pressed("pause"):
 		toggle_pause()
