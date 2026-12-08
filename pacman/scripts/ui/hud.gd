@@ -51,7 +51,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(spacer)
-	var hint := _label(right, "Pfeiltasten / WASD: laufen\nP: Pause\nEsc: Spielauswahl\nF11: Vollbild", SMALL_SIZE)
+	var hint := _label(right, "Pfeiltasten / WASD: laufen\nP: Pause\nEsc: Beenden\nF11: Vollbild", SMALL_SIZE)
 	hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))
 
 	# Full-screen dimmer + centered box: readable on top of the busy maze.

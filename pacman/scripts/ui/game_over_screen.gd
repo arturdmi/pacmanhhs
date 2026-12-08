@@ -53,7 +53,7 @@ func _ready() -> void:
 	again_button = UiStyle.button("Nochmal (Enter)")
 	again_button.pressed.connect(func() -> void: again_pressed.emit())
 	side_col.add_child(again_button)
-	var exit_button := UiStyle.button("Spielauswahl (Esc)")
+	var exit_button := UiStyle.button("Spielauswahl")
 	exit_button.pressed.connect(func() -> void: exit_pressed.emit())
 	side_col.add_child(exit_button)
 	_countdown = UiStyle.label("", 10, Color(0.75, 0.75, 0.8))

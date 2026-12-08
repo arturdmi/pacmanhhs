@@ -9,12 +9,13 @@ extends Node2D
 ##   - waits for the first arrow key, so the game never "plays itself"
 ##   - idle reset: guest walks away → fresh game after IDLE_RESET_TIME
 ##   - Game Over shows the "Zeugnis" and returns to a fresh game automatically
-##   - Esc / "Zur Spielauswahl": in the web build the launcher page shows the game selection;
-##     on the desktop (no launcher yet) the game goes back to its own title screen
+##   - Esc closes the game (desktop). "Zur Spielauswahl" in the menus goes back to the title
+##     screen (web build: the launcher page shows the game selection)
 
 signal state_changed(state: State)
 signal level_started(level_number: int, title: String)
 signal exit_requested  ## Guest wants back to the game selection.
+signal quit_requested  ## Esc → "Ja, beenden": the game closes.
 
 enum State { READY, PLAYING, DYING, LEVEL_CLEAR, GAME_OVER, PAUSED }
 
@@ -41,7 +42,8 @@ const CAUGHT_BY_BAD_GRADES := "zu viele 5.0"
 
 @export var autostart := true        ## Tests turn this off and call play_custom_level().
 @export var manual_step := false     ## Tests drive time themselves via advance(delta).
-@export var exit_quits_app := false  ## true = Esc closes the program (only if an external launcher restarts it).
+@export var exit_quits_app := false  ## true = "Zur Spielauswahl" also closes the program.
+@export var esc_quits := true        ## "Ja, beenden" really closes the program. Tests switch this off.
 @export var random_seed := 0         ## 0 = new Spickzettel layout every game; fixed value = same layout (tests).
 
 var session := GameSession.new()
@@ -69,6 +71,7 @@ var _rng := RandomNumberGenerator.new()
 @onready var main_menu: MainMenu = $MainMenu
 @onready var pause_menu: PauseMenu = $PauseMenu
 @onready var game_over_screen: GameOverScreen = $GameOver
+var quit_dialog: QuitDialog  ## "Spiel wirklich beenden?" (created in code, no scene needed)
 
 
 func _ready() -> void:
@@ -84,6 +87,9 @@ func _ready() -> void:
 	pause_menu.exit_pressed.connect(exit_to_launcher)
 	game_over_screen.again_pressed.connect(new_game)
 	game_over_screen.exit_pressed.connect(exit_to_launcher)
+	quit_dialog = QuitDialog.new()
+	add_child(quit_dialog)
+	quit_dialog.confirmed.connect(quit_game)
 	get_viewport().size_changed.connect(_fit_camera)
 	if autostart:
 		new_game()
@@ -162,6 +168,20 @@ func toggle_fullscreen() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
+## Esc: ask first. While the question is open the game stands still (see advance()).
+func ask_quit() -> void:
+	quit_dialog.open()
+
+
+## "Ja, beenden": close the game. In the browser a page cannot close itself, so the launcher is told instead.
+func quit_game() -> void:
+	quit_dialog.hide()  # web: the page stays open, so the question must disappear
+	quit_requested.emit()
+	_notify_launcher("exit", session.score)
+	if esc_quits and not OS.has_feature("web"):
+		get_tree().quit()
+
+
 func exit_to_launcher() -> void:
 	exit_requested.emit()
 	_notify_launcher("exit", session.score)
@@ -175,6 +195,13 @@ func exit_to_launcher() -> void:
 
 ## One simulation step. Called from _physics_process, or directly by tests.
 func advance(delta: float) -> void:
+	if quit_dialog.visible:
+		# Frozen while asking. A guest who walks away still gets the reset after IDLE_RESET_TIME.
+		_idle_time += delta
+		if _idle_time >= IDLE_RESET_TIME:
+			quit_dialog.close()
+			new_game()
+		return
 	_state_time += delta
 	if state != State.GAME_OVER:
 		_idle_time += delta
@@ -202,8 +229,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_idle_time = 0.0
 	if event.is_action_pressed("toggle_fullscreen"):
 		toggle_fullscreen()
+	elif quit_dialog.visible:
+		if event.is_action_pressed("back_to_menu"):
+			quit_dialog.close()  # Esc twice = Nein
+		return  # P, arrows, Enter must not reach the game behind the question
 	elif event.is_action_pressed("back_to_menu"):
-		exit_to_launcher()
+		ask_quit()
 	elif event.is_action_pressed("pause"):
 		toggle_pause()
 	elif state == State.GAME_OVER and event.is_action_pressed("ui_accept"):

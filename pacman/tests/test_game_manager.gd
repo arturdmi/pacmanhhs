@@ -15,6 +15,7 @@ func before_each() -> void:
 	game.autostart = false
 	game.manual_step = true
 	game.exit_quits_app = false
+	game.esc_quits = false  # Esc must not end the test run
 	game.highscores = Highscores.new(HS_PATH)
 	tree.root.add_child(game)
 
@@ -346,3 +347,65 @@ func test_fullscreen_toggle_is_safe_without_a_window() -> void:
 	game.toggle_fullscreen()
 	assert_true(InputMap.has_action("toggle_fullscreen"), "F11 action exists")
 	assert_eq(ProjectSettings.get_setting("display/window/size/mode"), DisplayServer.WINDOW_MODE_FULLSCREEN, "starts in fullscreen")
+
+
+func _press(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	game._unhandled_input(e)
+
+
+func test_esc_asks_before_quitting() -> void:
+	_load(GRADES_MAP)
+	var quit := [false]
+	game.quit_requested.connect(func() -> void: quit[0] = true)
+	_press("back_to_menu")
+	assert_true(game.quit_dialog.visible, "Esc shows 'Spiel wirklich beenden?'")
+	assert_false(quit[0], "nothing closes before the answer")
+	assert_true(game.quit_dialog.no_button.has_focus(), "'Nein' is the default (safe) choice")
+	game.quit_dialog.yes_button.pressed.emit()
+	assert_true(quit[0], "'Ja, beenden' closes the game")
+	assert_false(game.quit_dialog.visible)
+	assert_true(game.esc_quits == false, "(quitting itself is switched off in tests)")
+
+
+func test_quit_question_freezes_the_game_and_nein_continues() -> void:
+	_load(GRADES_MAP)
+	var quit := [false]
+	game.quit_requested.connect(func() -> void: quit[0] = true)
+	game.start_playing(Vector2i.RIGHT)
+	var start: Vector2 = game.player.position
+	_press("back_to_menu")
+	_press("pause")
+	assert_eq(game.state, GameManager.State.PLAYING, "P is ignored while the question is open")
+	for i in 30:
+		game.advance(DT)
+	assert_eq(game.player.position, start, "player stands still while asked")
+	_press("back_to_menu")
+	assert_false(game.quit_dialog.visible, "Esc twice = Nein")
+	assert_false(quit[0])
+	for i in 30:
+		game.advance(DT)
+	assert_ne(game.player.position, start, "game goes on after Nein")
+
+
+func test_quit_question_on_top_of_pause_menu() -> void:
+	_load(GRADES_MAP)
+	game.start_playing(Vector2i.RIGHT)
+	game.toggle_pause()
+	_press("back_to_menu")
+	assert_true(game.quit_dialog.visible and game.pause_menu.visible)
+	game.quit_dialog.no_button.pressed.emit()
+	assert_eq(game.state, GameManager.State.PAUSED, "Nein returns to the pause menu")
+	assert_true(game.pause_menu.resume_button.has_focus(), "keyboard focus goes back to 'Weiter'")
+
+
+func test_forgotten_quit_question_resets_for_next_guest() -> void:
+	_load(GRADES_MAP)
+	game.session.collect_good()
+	_press("back_to_menu")
+	for i in int(GameManager.IDLE_RESET_TIME / DT) + 2:
+		game.advance(DT)
+	assert_false(game.quit_dialog.visible, "question closes by itself")
+	assert_eq(game.session.score, 0, "fresh game for the next guest")

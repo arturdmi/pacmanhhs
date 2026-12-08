@@ -20,7 +20,7 @@ func _ready() -> void:
 	col.add_child(UiStyle.label("PAUSE", 26, UiStyle.YELLOW))
 	resume_button = _add(col, "Weiter (P)", resume_pressed)
 	_add(col, "Neu starten", restart_pressed)
-	_add(col, "Zur Spielauswahl (Esc)", exit_pressed)
+	_add(col, "Zur Spielauswahl", exit_pressed)
 	hide()
 
 

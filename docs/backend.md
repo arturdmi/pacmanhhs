@@ -29,7 +29,7 @@ Stundenplan: „Pause“ (Scatter, jeder in seine Ecke) und „Unterricht“ (Ch
 - Spiel startet erst mit einer Pfeiltaste, spielt also nie von allein.
 - **Idle-Reset:** 60 s ohne Eingabe → frisches Spiel für den nächsten Gast.
 - Game Over → nach 20 s automatisch neues Spiel (Enter = sofort).
-- **P** = Pause, **Esc** = zurück zur Spielauswahl. Im Web-Build übernimmt das die Launcher-Seite; auf dem Desktop (noch kein Launcher) geht es zurück zum Titelbildschirm. `GameManager.exit_quits_app = true` beendet stattdessen das Programm (nur sinnvoll, wenn ein externer Launcher es neu startet).
+- **P** = Pause, **Esc** = Frage „Spiel wirklich beenden?“ (`QuitDialog`): **Ja, beenden** schließt das Programm (`GameManager.esc_quits`), **Nein** / nochmal Esc spielt weiter. Solange die Frage offen ist, steht das Spiel still; nach 60 s ohne Eingabe startet ein neues Spiel. Der Button „Zur Spielauswahl“ in Pause/Zeugnis geht zurück zum Titelbildschirm; im Web-Build übernimmt das die Launcher-Seite. `GameManager.exit_quits_app = true` beendet stattdessen das Programm (nur sinnvoll, wenn ein externer Launcher es neu startet).
 - Highscores (Top 5) liegen lokal in `user://highscores.cfg` und bleiben zwischen Gästen erhalten. Zurücksetzen mit `Highscores.new().clear()`.
 
 ## Auflösung
@@ -111,7 +111,7 @@ scripts/ui/hud.gd                Minimal-HUD, im Code gebaut
 ## Tests
 
 ```bash
-just test            # alle Tests (129), headless, ca. 2 s
+just test            # alle Tests (130), headless, ca. 2 s
 just test grid       # nur Dateien mit "grid" im Namen
 just watch           # bei jeder Änderung neu
 ```
